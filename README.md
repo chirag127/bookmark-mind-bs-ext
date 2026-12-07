@@ -37,7 +37,7 @@ Everything below describes the source in `d641256`.
 
 ## Develop and test
 
-Requires Node 20 or newer [GUESS]. Scripts below use pnpm [GUESS]; `d641256` has no lockfile (only `pnpm-workspace.yaml`), so installs are not reproducible and npm compatibility is unverified.
+Requires Node 20 or newer [VERIFIED: `engines.node` is `>=20.0.0` in `d641256`]. Scripts below use pnpm [GUESS: no `packageManager` field]; `d641256` has no lockfile (only `pnpm-workspace.yaml`), so installs are not reproducible and npm compatibility is unverified.
 
 ```sh
 pnpm install
