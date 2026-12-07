@@ -4,7 +4,13 @@ BookmarkMind is a Manifest V3 browser extension. It sorts your bookmarks into fo
 
 ## Repository state
 
-The current `HEAD` removed the tracked source files (commit `eb77e57`, "chore: sync before VM migration"). The full extension source is in commit `d641256`. To work on the code, restore it from that commit, for example `git restore --source=d641256 -- .`.
+Commit `eb77e57` ("chore: sync before VM migration") removed the tracked source files, and later commits only add docs, so `HEAD` has no source. The full extension source is in commit `d641256`. To work on the code, restore only the source paths:
+
+```sh
+git restore --source=d641256 -- extension scripts tests docs examples package.json pnpm-workspace.yaml biome.json jest.config.cjs
+```
+
+Do not run `git restore --source=d641256 -- .`: it would overwrite this `README.md` with the older `d641256` version.
 
 Everything below describes the source in `d641256`.
 
@@ -12,7 +18,7 @@ Everything below describes the source in `d641256`.
 
 - Reads the `chrome.bookmarks` tree and sends batches to an LLM.
 - Supports 13 built-in OpenAI-compatible providers and custom endpoints.
-- Falls back to the next provider on rate limits (5-minute cool-off on HTTP 429).
+- Moves on to the next provider when a request fails. HTTP 429 also puts that provider on a 5-minute cool-off.
 - Encrypts API keys with AES-GCM before storing them in `chrome.storage.sync`.
 - Takes a snapshot before moving bookmarks, so you can undo.
 
@@ -27,11 +33,11 @@ Everything below describes the source in `d641256`.
 2. Under AI Providers, add a preset or a custom OpenAI-compatible URL.
 3. Paste your API key (localhost providers need none), save, and test.
 4. Refresh models, then order providers. The top one is tried first.
-5. In the popup, click Categorize All Bookmarks.
+5. In the popup, click Sort Bookmarks Now. The popup also has Bulk Categorize Selected and Re-organize All.
 
 ## Develop and test
 
-Requires Node 20 or newer. Package manager: pnpm (npm also works).
+Requires Node 20 or newer [GUESS]. Scripts below use pnpm [GUESS]; `d641256` has no lockfile (only `pnpm-workspace.yaml`), so installs are not reproducible and npm compatibility is unverified.
 
 ```sh
 pnpm install
@@ -48,14 +54,20 @@ pnpm run docs        # regenerate provider tables from registry.js
 extension/
   manifest.json            MV3 manifest
   lib/providers/           registry, adapter, keyStore, modelDiscovery
-  features/ai/             categorizer, chatOrchestrator, aiProcessor, learning
-  features/bookmarks/      bookmark, folder, snapshot services
-  features/core/           background service worker, redirect resolver
-  features/dashboard/      popup UI
-  features/settings/       options page UI
+  features/ai/             categorizer, categoryGrouper, chatOrchestrator, aiProcessor,
+                           learningService, modelComparisonService
+  features/analytics/      analyticsService, benchmarkService, performanceMonitor
+  features/bookmarks/      bookmarkService, folderManager, folderConsolidator,
+                           folderInsights, snapshotManager
+  features/core/           background service worker, redirectResolver
+  features/dashboard/      popup UI and folder-insights page
+  features/settings/       options, analytics and model-comparison pages
 scripts/                   package, gen-docs, build-site, screenshots
 tests/features/            Jest tests; tests/manual/ holds debug pages
+examples/                  redirect_resolver_usage.js
 docs/                      provider, privacy, publishing docs and site
+*.md (root)                user guides: INSTALLATION, TROUBLESHOOTING, SECURITY, PERMISSIONS,
+                           ADVANCED_SETTINGS, LEARNING_SYSTEM, MODEL_COMPARISON, and others
 ```
 
 ## Knowledge
