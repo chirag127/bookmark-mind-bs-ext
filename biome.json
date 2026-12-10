@@ -1,0 +1,79 @@
+{
+    "$schema": "https://biomejs.dev/schemas/1.9.4/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "include": [
+            "extension/**/*.js"
+        ],
+        "ignore": [
+            "node_modules/**",
+            "dist/**",
+            "build/**",
+            "coverage/**",
+            ".nyc_output/**",
+            "temp/**",
+            "tmp/**",
+            "*.zip",
+            "*.crx",
+            "*.log",
+            "tests/**",
+            "debug_*.js",
+            "test_*.js",
+            "verify_*.js",
+            "manual_*.js",
+            "simple_*.js",
+            "quick_*.js",
+            "force_*.js",
+            "disable_*.js",
+            "check_*.js",
+            "bypass_*.js",
+            "configure_*.js"
+        ]
+    },
+    "formatter": {
+        "enabled": true,
+        "formatWithErrors": false,
+        "indentStyle": "space",
+        "indentWidth": 2,
+        "lineWidth": 100,
+        "lineEnding": "lf"
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "recommended": true,
+            "style": {
+                "noVar": "error",
+                "useConst": "warn",
+                "noUselessElse": "warn"
+            },
+            "suspicious": {
+                "noConsoleLog": "off",
+                "noDoubleEquals": "warn"
+            },
+            "correctness": {
+                "noUnusedVariables": "warn"
+            },
+            "complexity": {
+                "noForEach": "off",
+                "useOptionalChain": "warn"
+            }
+        }
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "single",
+            "jsxQuoteStyle": "double",
+            "quoteProperties": "asNeeded",
+            "trailingCommas": "none",
+            "semicolons": "always",
+            "arrowParentheses": "always",
+            "bracketSpacing": true,
+            "bracketSameLine": false
+        }
+    }
+}
