@@ -3,10 +3,13 @@
  * Handles popup UI interactions and communication with background script
  */
 
+import { chatOrchestrator } from '../ai/chatOrchestrator.js';
+
 class PopupController {
   constructor() {
     this.isProcessing = false;
     this.settings = null;
+    this.hasProvider = false;
     this.stats = null;
 
     // Check extension context
@@ -240,9 +243,14 @@ class PopupController {
     try {
       const result = await chrome.storage.sync.get(['bookmarkMindSettings']);
       this.settings = result.bookmarkMindSettings || {};
+      this.hasProvider = Boolean(
+        this.settings.apiKey || this.settings.cerebrasApiKey || this.settings.groqApiKey ||
+        (await chatOrchestrator.getEnabledProviders()).length
+      );
     } catch (_error) {
       console.error('_error loading settings:', _error);
       this.settings = {};
+      this.hasProvider = false;
     }
   }
 
@@ -304,15 +312,17 @@ class PopupController {
     }
 
     // Show/hide API key warning
-    if (!this.settings.apiKey) {
+    if (!this.hasProvider) {
       this.apiKeyWarning.classList.remove('hidden');
       this.sortBtn.disabled = true;
       this.bulkCategorizeBtn.disabled = true;
     } else {
       this.apiKeyWarning.classList.add('hidden');
-      this.sortBtn.disabled = false;
+      this.sortBtn.disabled = !this.hasProvider;
       this.bulkCategorizeBtn.disabled = false;
     }
+
+    if (this.forceReorganizeBtn) this.forceReorganizeBtn.disabled = !this.hasProvider;
 
     // Show debug button if no bookmarks detected
     const debugSection = document.getElementById('debugSection');
@@ -334,7 +344,7 @@ class PopupController {
       this.sortBtn.disabled = true;
 
       // Show bulk categorize button when bookmarks exist
-      if (this.bulkCategorizeBtn && !this.settings.apiKey) {
+      if (this.bulkCategorizeBtn && !this.hasProvider) {
         this.bulkCategorizeBtn.disabled = true;
       } else if (this.bulkCategorizeBtn) {
         this.bulkCategorizeBtn.disabled = false;
@@ -351,10 +361,10 @@ class PopupController {
         </svg>
         Sort ${uncategorizedCount} Bookmarks
       `;
-      this.sortBtn.disabled = false;
+      this.sortBtn.disabled = !this.hasProvider;
 
       // Show bulk categorize button when bookmarks exist
-      if (this.bulkCategorizeBtn && !this.settings.apiKey) {
+      if (this.bulkCategorizeBtn && !this.hasProvider) {
         this.bulkCategorizeBtn.disabled = true;
       } else if (this.bulkCategorizeBtn) {
         this.bulkCategorizeBtn.disabled = false;
@@ -1095,11 +1105,7 @@ class PopupController {
       console.log('Bulk categorization response:', response);
 
       if (response?.success) {
-        this.showResults({
-          ...response.data,
-          processed: selectedCount,
-          categorized: response.data.categorized || selectedCount
-        });
+        this.showResults(response.data);
       } else {
         const errorMsg = response?.error || 'Bulk categorization failed - no response';
         console.error('Bulk categorization failed:', errorMsg);
@@ -1374,6 +1380,7 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
    * Show progress section
    */
   showProgress() {
+    clearTimeout(this.resultsHideTimeout);
     this.actionSection.classList.add('hidden');
     this.resultsSection.classList.add('hidden');
     this.progressSection.classList.remove('hidden');
@@ -1387,7 +1394,7 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
   updateProgress(progressOrText, percent) {
     // Handle both object format and separate parameters
     if (typeof progressOrText === 'object') {
-      const { stage, progress: progressPercent } = progressOrText;
+      const { stage, progress: progressPercent, message } = progressOrText;
 
       const stageTexts = {
         starting: 'Preparing to organize...',
@@ -1398,7 +1405,7 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
         complete: 'Organization complete!'
       };
 
-      this.progressText.textContent = stageTexts[stage] || 'Processing...';
+      this.progressText.textContent = message || stageTexts[stage] || 'Processing...';
       this.progressPercent.textContent = `${Math.round(progressPercent)}%`;
       this.progressFill.style.width = `${progressPercent}%`;
     } else {
@@ -1413,8 +1420,18 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
    * Show results section
    */
   showResults(results) {
+    clearTimeout(this.resultsHideTimeout);
     this.progressSection.classList.add('hidden');
     this.resultsSection.classList.remove('hidden');
+
+    const resultIcon = this.resultsSection.querySelector('.result-icon');
+    resultIcon.classList.remove('error');
+    resultIcon.classList.add('success');
+    resultIcon.innerHTML = `
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" fill="#4caf50"/>
+      </svg>
+    `;
 
     // Handle delete empty folders results
     if (results.deleted !== undefined) {
@@ -1482,8 +1499,11 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
       return;
     }
 
-    // Handle categorization results
-    if (results.started) {
+    // Handle explicit operation results before falling back to categorization.
+    if (results.title) {
+      this.resultsTitle.textContent = results.title;
+      this.resultsMessage.textContent = results.message;
+    } else if (results.started) {
       this.resultsTitle.textContent = 'Categorization Started';
       this.resultsMessage.textContent = results.message || 'Categorization started in background';
     } else if (results.message && /already organized/i.test(results.message)) {
@@ -1527,7 +1547,7 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
     }, 1000);
 
     // Auto-hide results after 5 seconds
-    setTimeout(() => {
+    this.resultsHideTimeout = setTimeout(() => {
       this.hideResults();
     }, 5000);
   }
@@ -1544,6 +1564,7 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
    * Show error message
    */
   showError(message) {
+    clearTimeout(this.resultsHideTimeout);
     this.progressSection.classList.add('hidden');
     this.resultsSection.classList.remove('hidden');
 
@@ -1563,17 +1584,8 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
     this.categorizedCount.textContent = '0';
 
     // Auto-hide error after 5 seconds
-    setTimeout(() => {
+    this.resultsHideTimeout = setTimeout(() => {
       this.hideResults();
-      // Reset result icon back to success state
-      const resultIcon = this.resultsSection.querySelector('.result-icon');
-      resultIcon.classList.remove('error');
-      resultIcon.classList.add('success');
-      resultIcon.innerHTML = `
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM10 17L5 12L6.41 10.59L10 14.17L17.59 6.58L19 8L10 17Z" fill="#4caf50"/>
-        </svg>
-      `;
     }, 5000);
   }
 
@@ -1585,14 +1597,14 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
 
     const totalBookmarks = this.stats.totalBookmarks || 0;
     const uncategorized = this.stats.uncategorized || 0;
-    const hasApiKey = this.settings.apiKey;
+    const hasProvider = this.hasProvider;
 
     if (totalBookmarks === 0) {
       this.statusDot.className = 'status-dot error';
       this.statusText.textContent = 'No bookmarks detected';
-    } else if (!hasApiKey) {
+    } else if (!hasProvider) {
       this.statusDot.className = 'status-dot warning';
-      this.statusText.textContent = 'API key required';
+      this.statusText.textContent = 'AI provider required';
     } else if (uncategorized === 0) {
       this.statusDot.className = 'status-dot success';
       this.statusText.textContent = 'All bookmarks organized';
@@ -1760,20 +1772,30 @@ Need an API key? Visit: https://makersuite.google.com/app/apikey`;
         data: { snapshotId }
       });
 
-      if (response?.success) {
+      if (response?.data) {
         const results = response.data;
+        const summary = `${results.bookmarksRestored} bookmarks restored, ${results.foldersCreated} folders created, ${results.bookmarksRemoved} bookmarks removed, ${results.foldersDeleted} folders deleted.`;
 
-        this.showResults({
-          processed: results.bookmarksRestored + results.bookmarksRemoved,
-          categorized: results.bookmarksRestored,
-          message: `Snapshot restored successfully! ${results.bookmarksRestored} bookmarks restored, ${results.foldersCreated} folders created.`,
-          title: 'Snapshot Restored'
-        });
+        if (response.success) {
+          this.showResults({
+            processed: results.bookmarksRestored + results.bookmarksRemoved,
+            categorized: results.bookmarksRestored,
+            message: `Snapshot restored successfully! ${summary}`,
+            title: 'Snapshot Restored'
+          });
+        } else {
+          this.showError(
+            `${response.error}\n${summary}\n${results.errors.join('\n')}`
+          );
+          this.resultsTitle.textContent = 'Snapshot Restore Incomplete';
+          this.processedCount.textContent = results.bookmarksRestored + results.bookmarksRemoved;
+          this.categorizedCount.textContent = results.bookmarksRestored;
+        }
 
         await this.loadStats();
         this.updateUI();
       } else {
-        this.showError(response.error || 'Failed to restore snapshot');
+        this.showError(response?.error || 'Failed to restore snapshot');
       }
     } catch (_error) {
       console.error('_error restoring snapshot:', _error);

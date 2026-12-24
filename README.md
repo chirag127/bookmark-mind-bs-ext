@@ -10,7 +10,7 @@ Project page and privacy policy: <https://browser-extensions-buj.pages.dev/bookm
 - Supports 13 built-in OpenAI-compatible providers and custom endpoints.
 - Moves on to the next provider when a request fails. HTTP 429 also puts that provider on a 5-minute cool-off.
 - Encrypts API keys with AES-GCM before storing them in `chrome.storage.sync`.
-- Takes a snapshot before moving bookmarks, so you can undo.
+- Takes a snapshot before moving bookmarks, so you can restore an earlier state. If any deletion, creation, or parent lookup fails, restoration is reported as incomplete with counts and errors. Bookmarks may already have changed; there is no automatic rollback or retry.
 
 ## Install (unpacked)
 

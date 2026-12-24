@@ -1667,13 +1667,13 @@ class OptionsController {
       const exportData = {
         exportDate: new Date().toISOString(),
         version: '1.0.0',
-        settings: allData.bookmarkMindSettings || {},
+        settings: { ...allData.bookmarkMindSettings },
         learningData: learningResponse.success ? learningResponse.data : {}
       };
 
       // Remove sensitive data
-      if (exportData.settings.apiKey) {
-        exportData.settings.apiKey = '[REDACTED]';
+      for (const key of ['apiKey', 'cerebrasApiKey', 'groqApiKey']) {
+        if (exportData.settings[key]) exportData.settings[key] = '[REDACTED]';
       }
 
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {

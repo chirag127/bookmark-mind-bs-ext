@@ -1,4 +1,4 @@
-import * as keyStore from '../../lib/providers/keyStore.js';
+import { chatOrchestrator } from './chatOrchestrator.js';
 import { AnalyticsService } from '../analytics/analyticsService.js';
 import { BookmarkService } from '../bookmarks/bookmarkService.js';
 import { FolderManager } from '../bookmarks/folderManager.js';
@@ -28,13 +28,19 @@ export class Categorizer {
    * @param {Object} settings - User settings
    */
   async initialize(settings) {
-    if (settings.apiKey) {
-      this.aiProcessor.setApiKey(
-        settings.apiKey,
-        settings.cerebrasApiKey || null,
-        settings.groqApiKey || null
-      );
+    await this.aiProcessor.setApiKey(
+      settings.apiKey,
+      settings.cerebrasApiKey || null,
+      settings.groqApiKey || null
+    );
+    if ((await chatOrchestrator.getEnabledProviders()).length === 0) {
+      throw new Error('No AI providers configured. Open BookmarkMind Options → Add Provider.');
     }
+  }
+
+  /** Queue only the selected bookmarks through the same persistent batch path. */
+  async categorizeBulkBookmarks(_bookmarks, selectedIds, progressCallback) {
+    return this.categorizeAllBookmarks(progressCallback, false, new Set(selectedIds));
   }
 
   /**
@@ -43,7 +49,7 @@ export class Categorizer {
    * @param {boolean} forceReorganize - Whether to reorganize all bookmarks
    * @returns {Promise<Object>} Results summary
    */
-  async categorizeAllBookmarks(progressCallback, forceReorganize = false) {
+  async categorizeAllBookmarks(progressCallback, forceReorganize = false, selectedIds = null) {
     if (this.isProcessing) {
       throw new Error('Categorization already in progress');
     }
@@ -58,17 +64,7 @@ export class Categorizer {
       // Get settings first
       const settings = await this._getSettings();
 
-      // v1.2.0+: check provider keyStore first, fall back to legacy apiKey
-      const configuredProviders = await keyStore.list();
-      if (configuredProviders.length === 0 && !settings.apiKey) {
-        throw new Error('No AI providers configured. Open BookmarkMind Options → Add Provider.');
-      }
-
-      await this.aiProcessor.setApiKey(
-        settings.apiKey,
-        settings.cerebrasApiKey || null,
-        settings.groqApiKey || null
-      );
+      await this.initialize(settings);
 
       // Create snapshot before starting (if enabled)
       if (this.snapshotManager && settings.autoSnapshot !== false) {
@@ -98,7 +94,9 @@ export class Categorizer {
       const bookmarks = await this.bookmarkService.getAllBookmarks();
 
       let uncategorizedBookmarks;
-      if (forceReorganize) {
+      if (selectedIds) {
+        uncategorizedBookmarks = bookmarks.filter((bookmark) => selectedIds.has(bookmark.id));
+      } else if (forceReorganize) {
         uncategorizedBookmarks = bookmarks;
       } else {
         uncategorizedBookmarks = bookmarks.filter((bookmark) => {

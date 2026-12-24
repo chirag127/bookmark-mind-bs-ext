@@ -39,13 +39,10 @@ chrome.runtime.onStartup.addListener(async () => {
 
   // Resume categorization if it was in progress
   try {
-    const result = await chrome.storage.local.get('categorization_state');
-    if (result.categorization_state) {
+    const categorizer = new Categorizer();
+    if (await categorizer._loadState()) {
       console.log('🔄 Resuming interrupted categorization...');
-      if (typeof Categorizer !== 'undefined') {
-        const categorizer = new Categorizer();
-        await categorizer.processNextBatch();
-      }
+      await categorizer.processNextBatch();
     }
   } catch (_error) {
     console.error('_error checking for interrupted categorization:', _error);
@@ -425,29 +422,10 @@ async function handleCategorization(data, sendResponse) {
     // Get and validate settings
     console.log('Loading settings...');
     const settings = await chrome.storage.sync.get(['bookmarkMindSettings']);
-    console.log('Settings loaded:', settings);
+    console.log('Settings loaded');
 
     if (!settings.bookmarkMindSettings) {
       throw new Error('Extension settings not found. Please configure the extension first.');
-    }
-
-    if (!settings.bookmarkMindSettings.apiKey) {
-      throw new Error('API key not configured. Please set up your Gemini API key in settings.');
-    }
-    console.log('✓ Settings validated');
-
-    // Check if Gemini quota is exhausted before attempting categorization
-    const aiProcessor = new AIProcessor();
-    aiProcessor.setApiKey(
-      settings.bookmarkMindSettings.apiKey,
-      settings.bookmarkMindSettings.cerebrasApiKey || null,
-      settings.bookmarkMindSettings.groqApiKey || null
-    );
-
-    const isQuotaExhausted = await aiProcessor._isQuotaExhausted();
-    if (isQuotaExhausted) {
-      const quotaMessage = await aiProcessor._getQuotaExhaustedMessage();
-      throw new Error(quotaMessage);
     }
 
     // Initialize categorizer
@@ -542,16 +520,11 @@ async function handleBulkCategorization(data, sendResponse) {
     // Get and validate settings
     console.log('Loading settings...');
     const settings = await chrome.storage.sync.get(['bookmarkMindSettings']);
-    console.log('Settings loaded:', settings);
+    console.log('Settings loaded');
 
     if (!settings.bookmarkMindSettings) {
       throw new Error('Extension settings not found. Please configure the extension first.');
     }
-
-    if (!settings.bookmarkMindSettings.apiKey) {
-      throw new Error('API key not configured. Please set up your Gemini API key in settings.');
-    }
-    console.log('✓ Settings validated');
 
     // Create categorizer instance
     console.log('Creating categorizer instance...');
@@ -803,12 +776,19 @@ async function handleRestoreSnapshot(data, sendResponse) {
       }
     });
 
-    sendResponse({ success: true, data: results });
+    sendResponse({
+      success: results.success,
+      data: results,
+      ...(results.success
+        ? {}
+        : { error: `Restoration incomplete: ${results.errors.length} error(s).` })
+    });
   } catch (_error) {
     console.error('Restore snapshot _error:', _error);
     sendResponse({
       success: false,
-      error: _error.message || 'Failed to restore snapshot'
+      error: _error.message || 'Failed to restore snapshot',
+      ...(_error.results ? { data: _error.results } : {})
     });
   }
 }

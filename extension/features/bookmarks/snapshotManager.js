@@ -386,6 +386,7 @@ export class SnapshotManager {
   async restoreSnapshot(snapshotId, progressCallback) {
     // Initialize counting variables at the start of the function
     const results = {
+      success: false,
       foldersCreated: 0,
       foldersDeleted: 0,
       bookmarksRestored: 0,
@@ -438,15 +439,33 @@ export class SnapshotManager {
       });
       await this._restoreBookmarkTree(snapshot.bookmarkTree, results, progressCallback);
 
+      results.success = results.errors.length === 0;
       progressCallback?.({
-        stage: 'complete',
+        stage: results.success ? 'complete' : 'incomplete',
         progress: 100,
-        message: 'Restoration complete'
+        message: results.success
+          ? 'Restoration complete'
+          : `Restoration incomplete: ${results.errors.length} error(s).`
       });
 
-      console.log('✅ Snapshot restored successfully:', results);
+      if (results.success) {
+        console.log('Snapshot restored successfully:', results);
+      } else {
+        console.warn('Snapshot restoration incomplete:', results);
+      }
 
-      // Notify background script to re-enable bookmark move listener
+      return results;
+    } catch (_error) {
+      results.success = false;
+      results.errors.push(_error.message);
+      await this._logDetailedError('restoreSnapshot', _error, {
+        snapshotId
+      });
+      const error = new Error(`Failed to restore snapshot: ${_error.message}`);
+      error.results = results;
+      throw error;
+    } finally {
+      // Re-enable the listener after complete, incomplete or failed restoration.
       try {
         await chrome.runtime.sendMessage({
           action: 'endSnapshotRestore'
@@ -454,25 +473,6 @@ export class SnapshotManager {
       } catch (_error) {
         console.warn('Could not notify background script about snapshot restore end:', _error);
       }
-
-      return results;
-    } catch (_error) {
-      // Ensure listener is re-enabled even on error
-      try {
-        await chrome.runtime.sendMessage({
-          action: 'endSnapshotRestore'
-        });
-      } catch (msgError) {
-        console.warn(
-          'Could not notify background script about snapshot restore end (error case):',
-          msgError
-        );
-      }
-
-      await this._logDetailedError('restoreSnapshot', _error, {
-        snapshotId
-      });
-      throw new Error(`Failed to restore snapshot: ${_error.message}`);
     }
   }
 
@@ -740,6 +740,7 @@ export class SnapshotManager {
 
         if (!parentId) {
           console.warn(`Parent not found for node ${node.id}, skipping...`);
+          results.errors.push(`Parent not found for: ${node.title || node.url} (${node.parentId})`);
           continue;
         }
 
