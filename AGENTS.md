@@ -25,5 +25,5 @@ Requires Node 20+ and pnpm (or npm).
 
 - Read `okf/index.md` first before changing code or docs.
 - Follow OKF v0.3 (`okf_version: "0.3"` in `okf/index.md`; `type` required in concept frontmatter).
-- Delete or modify stale notes in place; never deprecate notes and never maintain `log.md`.
+- Update supported facts in place. Preserve provenance and verification history; use OKF deprecation with a successor when retiring or moving a concept. Never create or append to `log.md`.
 - Public repo: never commit private paths, internal hosts, emails, or secrets.
