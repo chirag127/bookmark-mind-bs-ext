@@ -12,4 +12,5 @@ if (actualHash !== expectedHash.toLowerCase()) {
   throw new Error(`Canonical stylesheet SHA-256 mismatch: ${actualHash}`);
 }
 writeFileSync(fileURLToPath(new URL('./oriz-design.css', import.meta.url)), bytes);
+writeFileSync(fileURLToPath(new URL('./oriz-design.sha256', import.meta.url)), `${actualHash}  oriz-design.css\n`);
 console.log(`oriz-design.css ${bytes.length} bytes SHA256 ${actualHash}`);

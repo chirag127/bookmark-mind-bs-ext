@@ -76,5 +76,7 @@
     "directories": {
         "example": "examples"
     },
-    "dependencies": {}
+    "dependencies": {
+        "@chirag127/oriz-theme": "file:vendor/chirag127-oriz-theme-0.1.0.tgz"
+    }
 }

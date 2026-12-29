@@ -1,4 +1,4 @@
-/* Generated from @chirag127/oriz-design/src/static.css; do not edit vendor copies. */
+/* Generated from @chirag127/oriz-theme/src/static.css; do not edit vendor copies. */
 /*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
@@ -290,46 +290,80 @@
 }
 :root {
   color-scheme: light;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.55 0.22 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --background: #f7f5f0;
+  --foreground: #17212b;
+  --card: #ffffff;
+  --card-foreground: #17212b;
+  --popover: #ffffff;
+  --popover-foreground: #17212b;
+  --primary: #174f78;
+  --primary-foreground: #ffffff;
+  --secondary: #eae7df;
+  --secondary-foreground: #263744;
+  --muted: #efede7;
+  --muted-foreground: #46535f;
+  --accent: #efede7;
+  --accent-foreground: #17212b;
+  --destructive: #991b1b;
+  --border: #d5d2cb;
+  --input: #737f88;
+  --ring: #174f78;
+  --tone-violet-surface: #f1e7ff;
+  --tone-violet-foreground: #514064;
+  --tone-violet-border: #77618b;
+  --tone-blue-surface: #edf5ff;
+  --tone-blue-foreground: #234c6a;
+  --tone-blue-border: #4d7290;
+  --tone-emerald-surface: #e4f6ed;
+  --tone-emerald-foreground: #285b46;
+  --tone-emerald-border: #507c65;
+  --tone-amber-surface: #fff3d4;
+  --tone-amber-foreground: #6a491f;
+  --tone-amber-border: #8a6936;
+  --tone-rose-surface: #fde9f2;
+  --tone-rose-foreground: #733e4c;
+  --tone-rose-border: #976272;
+  --decorative-rose: #dec4cb;
+  --decorative-amber: #e4d2ac;
   --radius: 0.625rem;
 }
 .dark {
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.8 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 20%);
-  --input: oklch(1 0 0 / 24%);
-  --ring: oklch(0.708 0 0);
+  --background: #111820;
+  --foreground: #f3f4f2;
+  --card: #192b40;
+  --card-foreground: #f3f4f2;
+  --popover: #192b40;
+  --popover-foreground: #f3f4f2;
+  --primary: #7dd3fc;
+  --primary-foreground: #10253a;
+  --secondary: #253b55;
+  --secondary-foreground: #f3f4f2;
+  --muted: #20364c;
+  --muted-foreground: #c3d6e8;
+  --accent: #253e58;
+  --accent-foreground: #f3f4f2;
+  --destructive: #fca5a5;
+  --border: #435e79;
+  --input: #91aac4;
+  --ring: #7dd3fc;
+  --tone-violet-surface: #352052;
+  --tone-violet-foreground: #e5c5ff;
+  --tone-violet-border: #ad7de0;
+  --tone-blue-surface: #123958;
+  --tone-blue-foreground: #afdfff;
+  --tone-blue-border: #61b8ec;
+  --tone-emerald-surface: #113e35;
+  --tone-emerald-foreground: #9eefd3;
+  --tone-emerald-border: #51c4a0;
+  --tone-amber-surface: #463413;
+  --tone-amber-foreground: #ffe0a3;
+  --tone-amber-border: #dcb35c;
+  --tone-rose-surface: #482338;
+  --tone-rose-foreground: #ffd0e5;
+  --tone-rose-border: #e49aba;
+  --decorative-rose: #60454f;
+  --decorative-amber: #605138;
 }
 @layer base {
   * {
@@ -347,7 +381,7 @@
 }
 @layer components {
   .oriz-reading {
-    font-size: 1.125rem;
+    font-size: 1rem;
     line-height: 1.75;
     overflow-wrap: anywhere;
     text-wrap: pretty;

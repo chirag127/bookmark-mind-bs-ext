@@ -203,6 +203,8 @@ footer a{color:var(--muted-foreground)}footer a:hover{color:var(--head)}
 .table-wrap{overflow-x:auto;max-width:100%}
 .hero-grid>*,.grid>*,.steps>*,.callout>*{min-width:0}
 .btn{min-height:44px}
+.stat span,.gallery figcaption,.article .updated,.article code,.article table,.eyebrow,.mono{font-size:.875rem}
+.mapcard .caption{font-size:.875rem}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important;scroll-behavior:auto}
 }
@@ -275,7 +277,11 @@ const THEME_SCRIPT = `<script>
 (() => {
   const root = document.documentElement;
   const media = matchMedia('(prefers-color-scheme: dark)');
-  let preference = localStorage.getItem('bm-theme') || 'system';
+  let preference = 'system';
+  try {
+    const saved = localStorage.getItem('bm-theme');
+    if (['system', 'light', 'dark'].includes(saved)) preference = saved;
+  } catch {}
   const apply = () => {
     const dark = preference === 'dark' || (preference === 'system' && media.matches);
     root.classList.toggle('dark', dark);
@@ -288,7 +294,7 @@ const THEME_SCRIPT = `<script>
     control.value = preference;
     control.addEventListener('change', () => {
       preference = control.value;
-      localStorage.setItem('bm-theme', preference);
+      try { localStorage.setItem('bm-theme', preference); } catch {}
       apply();
     });
   });
@@ -517,6 +523,7 @@ function privacyPage() {
 rmSync(out, { recursive: true, force: true })
 mkdirSync(resolve(out, 'assets'), { recursive: true })
 copyFileSync(resolve(root, 'assets/oriz-design.css'), resolve(out, 'assets/oriz-design.css'))
+copyFileSync(resolve(root, 'assets/oriz-design.sha256'), resolve(out, 'assets/oriz-design.sha256'))
 
 writeFileSync(resolve(out, 'index.html'), indexPage())
 writeFileSync(resolve(out, 'privacy-policy.html'), privacyPage())
